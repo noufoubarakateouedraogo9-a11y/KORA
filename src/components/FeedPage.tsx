@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -464,10 +465,10 @@ export function FeedPage() {
               publiez votre première story et invitez vos amis pour lancer les rencontres.
             </p>
             <div className="welcome-actions">
-              <a className="button button-primary" href="/profile">
+              <Link className="button button-primary" href="/profile">
                 Compléter mon profil
                 <ArrowRight size={16} />
-              </a>
+              </Link>
               <button
                 className="button button-outline"
                 onClick={() => {
