@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { getStore } from "@netlify/blobs";
 import { getCurrentUser } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
 import { blockIfRestricted } from "@/lib/moderation";
@@ -47,7 +48,8 @@ export async function POST(request: NextRequest) {
     if (!allowed.includes(file.type)) return NextResponse.json({ error: "Format de fichier non pris en charge." }, { status: 400 });
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    // Cloudinary en priorité ; repli local pour le MVP/sandbox.
+    // Cloudinary en priorité si configuré ; Netlify Blobs sur la plateforme ;
+    // repli disque local pour le développement sans Netlify.
     if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
       const timestamp = Math.floor(Date.now() / 1000);
       const folder = `kora/${kind === "voice" ? "voices" : "photos"}`;
@@ -66,8 +68,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ url: data.secure_url });
     }
 
-    const directory = path.join(process.cwd(), ".data", "uploads");
-    await mkdir(directory, { recursive: true });
     const extension =
       kind === "voice"
         ? "webm"
@@ -77,7 +77,14 @@ export async function POST(request: NextRequest) {
         ? "webp"
         : "jpg";
     const filename = `${randomUUID()}.${extension}`;
-    await writeFile(path.join(directory, filename), buffer, { mode: 0o600 });
+    if (process.env.NETLIFY === "true") {
+      const store = getStore("media");
+      await store.set(filename, buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength));
+    } else {
+      const directory = path.join(process.cwd(), ".data", "uploads");
+      await mkdir(directory, { recursive: true });
+      await writeFile(path.join(directory, filename), buffer, { mode: 0o600 });
+    }
     return NextResponse.json({ url: `/api/media/${filename}` });
   } catch (error) {
     console.error(error);

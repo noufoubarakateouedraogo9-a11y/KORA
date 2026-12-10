@@ -352,7 +352,7 @@ export function PublicProfilePage({ profileId }: { profileId: string }) {
             ) : (
               <>
                 <UserPlus size={17} />
-                <span>S'abonner</span>
+                <span>S&apos;abonner</span>
               </>
             )}
           </button>
